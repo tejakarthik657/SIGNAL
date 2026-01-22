@@ -1,36 +1,44 @@
 from typing import List, Optional
 from uuid import UUID
-from core.models import SignalEvent
-from .database import db_manager
+from ..core.models import SignalEvent
+from .mongodb import db
+from ..config import settings
 
 class SignalRepository:
+    """
+    Data Access Object (DAO) for Signal persistence.
+    Uses Dependency Injection pattern - receives database from MongoDB singleton.
+    """
+    
     def __init__(self):
-        self.collection = db_manager.get_collection("signals")
+        self.collection = db.get_database()["signals"]
 
     async def save_signal(self, event: SignalEvent):
-        """Saves or updates a signal in the database."""
-        # Convert Pydantic model to Dict for Mongo
-        # Use mode='json' to serialize UUID and datetime properly
+        """Saves or updates a signal in the database (legacy method)."""
+        await self.upsert(event)
+    
+    async def upsert(self, event: SignalEvent):
+        """High-performance upsert using the ID as the key."""
         data = event.model_dump(mode='json')
-        # Mongo needs string IDs or specific BSON IDs; we'll store UUID as string
-        data["_id"] = str(event.id)
         
-        await self.collection.replace_one(
-            {"_id": str(event.id)},
-            data,
+        await self.collection.update_one(
+            {"id": str(event.id)},
+            {"$set": data},
             upsert=True
         )
 
     async def get_all_signals(self, limit: int = 50) -> List[SignalEvent]:
         """Returns signals sorted by priority (Descending) and time."""
-        signals = []
-        cursor = self.collection.find().sort([
-            ("priority", -1), 
-            ("timestamp", -1)
-        ]).limit(limit)
+        return await self.find_recent(priority_threshold=0, limit=limit)
+    
+    async def find_recent(self, priority_threshold: int = 0, limit: int = 100) -> List[SignalEvent]:
+        """Find recent signals above a priority threshold."""
+        cursor = self.collection.find(
+            {"priority": {"$gte": priority_threshold}}
+        ).sort("timestamp", -1).limit(limit)
         
+        signals = []
         async for doc in cursor:
-            # Remove mongo internal _id before parsing back to Pydantic
             doc.pop("_id", None)
             signals.append(SignalEvent(**doc))
         return signals
@@ -41,3 +49,7 @@ class SignalRepository:
             doc.pop("_id", None)
             return SignalEvent(**doc)
         return None
+    
+    async def count_all(self) -> int:
+        """Returns the total count of signals in the database."""
+        return await self.collection.count_documents({})

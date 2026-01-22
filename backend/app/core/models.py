@@ -23,3 +23,4 @@ class SignalEvent(BaseModel):
     # Internal Tracking
     is_processed: bool = False
     rule_results: list[str] = []  # Names of rules that triggered
+    processing_trace: list[Dict[str, Any]] = []  # Audit trail of transformations

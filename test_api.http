@@ -1,0 +1,83 @@
+### SIGNAL API Test Suite
+### Use PyCharm's built-in HTTP Client (click the play button in the gutter)
+
+### 1. Root Endpoint
+GET http://localhost:8000/
+
+###
+
+### 2. Health Check
+GET http://localhost:8000/health/
+
+###
+
+### 3. Database Health
+GET http://localhost:8000/health/database
+
+###
+
+### 4. System Diagnostics
+GET http://localhost:8000/health/system
+
+###
+
+### 5. Ingest Emergency Signal
+POST http://localhost:8000/signals/
+Content-Type: application/json
+
+{
+  "content": "Emergency: Chemical spill on Sector 7",
+  "source_id": "sensor_99",
+  "location": {"lat": 40.7, "lng": -74.0}
+}
+
+###
+
+### 6. Ingest Community Signal
+POST http://localhost:8000/signals/
+Content-Type: application/json
+
+{
+  "content": "Community meeting scheduled for park cleanup tomorrow at 3pm",
+  "source_id": "community_board_001"
+}
+
+###
+
+### 7. Ingest Traffic Signal
+POST http://localhost:8000/signals/
+Content-Type: application/json
+
+{
+  "content": "Traffic update: Minor delays on Highway 101",
+  "source_id": "traffic_system_01",
+  "location": {"lat": 37.7749, "lng": -122.4194}
+}
+
+###
+
+### 8. Ingest Urgent Fire Alert
+POST http://localhost:8000/signals/
+Content-Type: application/json
+
+{
+  "content": "URGENT: Fire reported at Main Street building",
+  "source_id": "emergency_dispatch"
+}
+
+###
+
+### 9. Get Signal Feed (All Priorities)
+GET http://localhost:8000/signals/feed
+
+###
+
+### 10. Get Signal Feed (High Priority Only - Level 3+)
+GET http://localhost:8000/signals/feed?priority_min=3
+
+###
+
+### 11. Get Signal Feed (Critical Only - Level 5)
+GET http://localhost:8000/signals/feed?priority_min=5
+
+###
